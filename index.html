@@ -167,6 +167,7 @@ tfoot td:first-child{background:var(--surface-2)}
 #pDir .dos{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 #pDir .dos>*{min-width:0}
 #pDir .thb{all:unset;cursor:pointer;font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit;white-space:nowrap}
+#pDir .subt{font-size:13px;margin:14px 0 6px}
 #pDir .thb:hover{color:var(--accent)}
 @media (max-width:900px){#pDir .dos{grid-template-columns:1fr}}
 #pDir h3{font-size:.95rem;margin:4px 0 8px}
@@ -3138,17 +3139,19 @@ const tabla=(cab,filas,pie)=>'<div class="tabla-w"><table><thead><tr>'+cab.map(c
 const barras=(l,mal)=>{const mx=Math.max(...l.map(r=>Math.abs(r[1])),1);
   return '<div class="hb">'+l.map(r=>'<div class="r'+(mal&&mal(r)?" mal":"")+'"><span class="lb" title="'+esc(r[0])+'">'+esc(r[0])+'</span><span class="tr"><b style="width:'+(Math.abs(r[1])/mx*100).toFixed(1)+'%"></b></span><span class="vl">'+(r[2]||din(r[1]))+"</span></div>").join("")+"</div>"};
 
+// Costo del mes: contable si el mes ya tiene contabilidad, si no el estimado
+const costo=k=>D.cosc&&D.cosc[k]!=null?D.cosc[k]:D.cos[k], esCont=k=>!!(D.cosc&&D.cosc[k]!=null);
 function grafica(){
-  const n=13, ms=D.meses.slice(-n), v=D.v.slice(-n), cs=D.cos.slice(-n), W=760, H=230, L=8, B=34, T=22;
+  const n=13, ms=D.meses.slice(-n), v=D.v.slice(-n), cs=D.meses.map((m,k)=>costo(k)).slice(-n), W=760, H=230, L=8, B=34, T=22;
   const mx=Math.max(D.meta*1.08,...v)*1.02, bw=(W-L*2)/n, y=x=>T+(H-T-B)*(1-x/mx);
   let g='<svg viewBox="0 0 '+W+" "+H+'" role="img" aria-label="Ventas netas de los últimos 13 meses contra la meta">';
   ms.forEach((m,i)=>{const x=L+i*bw+bw*.15, w=bw*.7, h=y(0)-y(v[i]), act=i===n-1;
-    g+='<rect class="bar'+(act?" act":"")+'" x="'+x.toFixed(1)+'" y="'+y(v[i]).toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+Math.max(0,h).toFixed(1)+'" rx="3"><title>'+nm(m)+": "+din(v[i])+" · margen est. "+pc(pct(v[i]-cs[i],v[i]))+"</title></rect>";
+    g+='<rect class="bar'+(act?" act":"")+'" x="'+x.toFixed(1)+'" y="'+y(v[i]).toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+Math.max(0,h).toFixed(1)+'" rx="3"><title>'+nm(m)+": "+din(v[i])+" · margen bruto "+pc(pct(v[i]-cs[i],v[i]))+"</title></rect>";
     g+='<text x="'+(x+w/2).toFixed(1)+'" y="'+(H-18)+'" text-anchor="middle">'+nm(m)+"</text>";
     g+='<text x="'+(x+w/2).toFixed(1)+'" y="'+(y(v[i])-5).toFixed(1)+'" text-anchor="middle" class="mg">'+f1.format(v[i]/1e6)+"</text>";
     g+='<text x="'+(x+w/2).toFixed(1)+'" y="'+(H-4)+'" text-anchor="middle">'+(v[i]?f0.format(pct(v[i]-cs[i],v[i]))+"%":"")+"</text>"});
   g+='<line class="meta-l" x1="'+L+'" x2="'+(W-L)+'" y1="'+y(D.meta).toFixed(1)+'" y2="'+y(D.meta).toFixed(1)+'"/><text x="'+(W-L)+'" y="'+(y(D.meta)-5).toFixed(1)+'" text-anchor="end" style="fill:var(--bad)">Meta '+f1.format(D.meta/1e6)+" M</text></svg>";
-  return '<div class="graf">'+g+'</div><p class="nota">Millones de pesos sin IVA. Abajo de cada mes: margen bruto estimado. El mes actual (claro) va al '+D.corte.slice(8,10)+" "+MES[+D.corte.slice(5,7)-1]+".</p>";
+  return '<div class="graf">'+g+'</div><p class="nota">Millones de pesos sin IVA. Abajo de cada mes: margen bruto (con costo contable en los meses que ya tienen contabilidad; estimado en el mes actual). El mes actual (claro) va al '+D.corte.slice(8,10)+" "+MES[+D.corte.slice(5,7)-1]+".</p>";
 }
 
 // Tabla de resultados por mes; clic en "Ventas netas" muestra u oculta facturas y mostrador (se recuerda por navegador)
@@ -3157,17 +3160,28 @@ function resultados(){
   let ab=false; try{ab=localStorage.getItem("dir_ventas_desg")==="1"}catch(e){}
   const i=D.meses.length-1, gas=D.gas||[], hay=k=>gas[k]!=null;
   const cab=["Mes","De la meta",'<button class="thb" id="dvbtn" title="Ver u ocultar facturas y mostrador">Ventas netas '+(ab?"▾":"▸")+"</button>"]
-    .concat(ab?["Facturas","Mostrador"]:[]).concat(["Costo est.","Utilidad bruta","Margen bruto","Gastos e impuestos","Utilidad neta","Margen neto","Compras","Cobrado"]);
-  const filas=[]; for(let k=i;k>=Math.max(0,i-12);k--){const v=D.v[k], ub=v-D.cos[k], un=hay(k)?ub-gas[k]:null;
+    .concat(ab?["Facturas","Mostrador"]:[]).concat(["Costo","Utilidad bruta","Margen bruto","Gastos e impuestos","Utilidad neta","Margen neto","Compras","Cobrado"]);
+  const filas=[]; for(let k=i;k>=Math.max(0,i-12);k--){const v=D.v[k], ck=costo(k), ub=v-ck, un=hay(k)?ub-gas[k]:null;
     filas.push([nm(D.meses[k]),pc(pct(v,D.meta)),din(v)].concat(ab?[din(D.vve[k]),din(D.vpv[k])]:[])
-      .concat([din(D.cos[k]),din(ub),pc(pct(ub,v)),hay(k)?din(gas[k]):"—",un==null?"—":din(un),un==null?"—":pc(pct(un,v)),din(D.comp[k]),din(D.cob[k])]))}
-  box.innerHTML=tabla(cab,filas);
+      .concat([din(ck)+(esCont(k)?"":"*"),din(ub),pc(pct(ub,v)),hay(k)?din(gas[k]):"—",un==null?"—":din(un),un==null?"—":pc(pct(un,v)),din(D.comp[k]),din(D.cob[k])]))}
+  box.innerHTML=tabla(cab,filas)+gastosDet();
   $("dvbtn").onclick=()=>{try{localStorage.setItem("dir_ventas_desg",ab?"0":"1")}catch(e){} resultados()};
+}
+
+// Gastos e impuestos por concepto (grupo 80000 de la contabilidad), últimos 6 meses con contabilidad
+function gastosDet(){
+  const gd=D.gdet||{}, ks=[]; for(let k=D.meses.length-1;k>=0&&ks.length<6;k--) if(D.gas&&D.gas[k]!=null) ks.push(k);
+  if(!ks.length) return "";
+  const tot=n=>ks.reduce((a,k)=>a+(gd[n][k]||0),0), ns=Object.keys(gd).filter(n=>Math.abs(tot(n))>0.5).sort((a,b)=>tot(b)-tot(a));
+  const cab=["Concepto"].concat(ks.map(k=>nm(D.meses[k]))).concat(["Promedio"]);
+  const filas=ns.map(n=>[esc(n)].concat(ks.map(k=>din(gd[n][k]||0))).concat([din(tot(n)/ks.length)]));
+  const pie=["Total"].concat(ks.map(k=>din(D.gas[k]))).concat([din(ks.reduce((a,k)=>a+D.gas[k],0)/ks.length)]);
+  return '<h3 class="subt">Gastos e impuestos por concepto</h3>'+tabla(cab,filas,pie);
 }
 
 function pintar(){
   const box=$("pDir"), i=D.meses.length-1, v=D.v[i], cs=D.cos[i], [hb,ht]=D.hab, proy=hb?v/hb*ht:0;
-  const ant=D.v[i-12], mg=pct(v-cs,v), mgp=pct(D.v[i-1]-D.cos[i-1],D.v[i-1]);
+  const ant=D.v[i-12], mg=pct(v-cs,v), mgp=pct(D.v[i-1]-costo(i-1),D.v[i-1]);
   const cxc=D.cxc, cxp=D.cxp, inv=D.inv;
   const mesN=MES[+D.meses[i].slice(5,7)-1];
   let h='<section class="dres">'+
@@ -3184,7 +3198,7 @@ function pintar(){
     "</section>";
   // 2) Resultados
   h+=sec("Ventas y margen",grafica()+'<div id="dres"></div>'+
-    '<p class="nota">Costo de ventas <b>estimado</b> con el costo actual de cada artículo (existencias), así que en meses viejos el margen sale un poco más bajo de lo real. Da clic en <b>Ventas netas</b> para ver facturas y mostrador. Gastos e impuestos, utilidad neta y margen neto: con la contabilidad de Microsip (en cuanto llegue a los datos de cada noche).</p>',"dventas");
+    '<p class="nota">Costo, gastos e impuestos (grupo 80000) y utilidad neta salen de la contabilidad de Microsip en los meses que ya están capturados. <b>*</b> = costo <b>estimado</b> con el costo actual de cada artículo (mes en curso o sin contabilidad todavía). Da clic en <b>Ventas netas</b> para ver facturas y mostrador.</p>',"dventas");
   // 3) Ventas: vendedores, grupos, clientes
   const vt=D.vendedores.reduce((a,r)=>a+r[1],0), vtp=D.vendedores.reduce((a,r)=>a+r[3],0);
   h+=sec("Ventas de "+mesN+" por vendedor y por grupo",'<div class="dos"><div><h3>Vendedores</h3>'+
