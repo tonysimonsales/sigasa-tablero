@@ -2268,7 +2268,7 @@ function formSalida(){
     '<div class="acc"><button type="button" class="prim" data-a="guardarsal"'+(N.items.length?"":" disabled")+'>Registrar salida ('+N.items.length+')</button></div>'+
     '<div class="rpor"><div class="ghead"><h2>Por repartir</h2><select id="nvia" aria-label="Vía de embarque"><option value="">Todas las vías ('+PR.filter(p=>!ya.has(p.folio)).length+')</option>'+
       vias.map(v=>'<option'+(v===N.via?" selected":"")+">"+esc(v)+"</option>").join("")+"</select></div>"+
-    '<div class="sub2">Facturas de las vías de reparto de los últimos 10 días (desde que empezamos a usar esta pestaña) que no han salido, y las no entregadas que se reprogramaron.</div>'+
+    '<div class="sub2">Facturas de las vías de reparto de los últimos 30 días (desde que empezamos a usar esta pestaña) que no han salido, y las no entregadas que se reprogramaron.</div>'+
     (N.via&&pr.length?'<div class="acc"><button type="button" class="btn" data-a="todasvia">Agregar las '+pr.length+" de esta vía</button></div>":"")+
     '<div class="rlista">'+(pr.slice(0,150).map((p,k)=>'<div class="rpr"><div><b>'+esc(p.folio)+"</b> · "+esc(p.cliente||"")+" "+pago(p)+
       '<div class="sub2">'+esc(p.via||"")+" · "+fD(p.fecha)+" · "+din(p.total)+(p.intentos?' · <span class="rojo">'+p.intentos+(p.intentos>1?" intentos":" intento")+(p.ultimo_motivo?" ("+esc(p.ultimo_motivo)+")":"")+"</span>":"")+(p.fecha_reprog?" · reprogramada al "+fD(p.fecha_reprog):"")+"</div></div>"+
@@ -2750,7 +2750,7 @@ async function accion(a,el){
   try{
     switch(a){
       case"nueva": N.abierta=true; N.items=[]; N.fecha=HOY(); N.pt=null; N.ptMan=false; pintar();
-        try{PR=await llamar("rp_por_repartir",{dias:10})}catch(e){PR=[]} pintar(); setTimeout(()=>$("nfol")&&$("nfol").focus(),30); return;
+        try{PR=await llamar("rp_por_repartir",{dias:30})}catch(e){PR=[]} pintar(); setTimeout(()=>$("nfol")&&$("nfol").focus(),30); return;
       case"cerrarnueva": N.abierta=false; pintar(); return;
       case"agregar": return agregarFolio($("nfol").value);
       case"qitem": guardarForm(); N.items.splice(+el.dataset.k,1); pintar(); return;
