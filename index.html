@@ -167,6 +167,7 @@ tfoot td:first-child{background:var(--surface-2)}
 #pDir .dos{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 #pDir .dos>*{min-width:0}
 #pDir .thb{all:unset;cursor:pointer;font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit;white-space:nowrap}
+select.ndias{padding:1px 4px;font:inherit;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
 #pDir .subt{font-size:13px;margin:14px 0 6px}
 #pDir .thb:hover{color:var(--accent)}
 @media (max-width:900px){#pDir .dos{grid-template-columns:1fr}}
@@ -2268,12 +2269,14 @@ function formSalida(){
     '<div class="acc"><button type="button" class="prim" data-a="guardarsal"'+(N.items.length?"":" disabled")+'>Registrar salida ('+N.items.length+')</button></div>'+
     '<div class="rpor"><div class="ghead"><h2>Por repartir</h2><select id="nvia" aria-label="Vía de embarque"><option value="">Todas las vías ('+PR.filter(p=>!ya.has(p.folio)).length+')</option>'+
       vias.map(v=>'<option'+(v===N.via?" selected":"")+">"+esc(v)+"</option>").join("")+"</select></div>"+
-    '<div class="sub2">Facturas de las vías de reparto de los últimos 10 días (desde que empezamos a usar esta pestaña) que no han salido, y las no entregadas que se reprogramaron.</div>'+
+    '<div class="sub2">Facturas de las vías de reparto de los últimos <select id="ndias" aria-label="Días hacia atrás" class="ndias">'+[10,15,30,60].map(d=>'<option'+(d===DIAS_PR()?" selected":"")+">"+d+"</option>").join("")+'</select> días (desde que empezamos a usar esta pestaña) que no han salido, y las no entregadas que se reprogramaron.</div>'+
     (N.via&&pr.length?'<div class="acc"><button type="button" class="btn" data-a="todasvia">Agregar las '+pr.length+" de esta vía</button></div>":"")+
     '<div class="rlista">'+(pr.slice(0,150).map((p,k)=>'<div class="rpr"><div><b>'+esc(p.folio)+"</b> · "+esc(p.cliente||"")+" "+pago(p)+
       '<div class="sub2">'+esc(p.via||"")+" · "+fD(p.fecha)+" · "+din(p.total)+(p.intentos?' · <span class="rojo">'+p.intentos+(p.intentos>1?" intentos":" intento")+(p.ultimo_motivo?" ("+esc(p.ultimo_motivo)+")":"")+"</span>":"")+(p.fecha_reprog?" · reprogramada al "+fD(p.fecha_reprog):"")+"</div></div>"+
       '<button type="button" class="btn" data-a="addpr" data-f="'+esc(p.folio)+'" aria-label="Agregar">+</button></div>').join("")||'<div class="vacio">Nada por repartir.</div>')+"</div></div></section>";
 }
+// Días hacia atrás de la lista "Por repartir" (10 por omisión; cada navegador recuerda su elección)
+const DIAS_PR=()=>{let d=10;try{d=+localStorage.getItem("rp_dias_pr")||10}catch(e){} return [10,15,30,60].includes(d)?d:10};
 async function agregarFolio(q){
   q=(q||"").trim(); if(!q) return;
   try{
@@ -2741,6 +2744,8 @@ function enlazar(){
   });
   const nf=$("nfol"); if(nf) nf.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();agregarFolio(nf.value)}};
   const nv=$("nvia"); if(nv) nv.onchange=()=>{guardarForm();N.via=nv.value;pintar()};
+  const nd=$("ndias"); if(nd) nd.onchange=async()=>{guardarForm();try{localStorage.setItem("rp_dias_pr",nd.value)}catch(e){}
+    try{PR=await llamar("rp_por_repartir",{dias:DIAS_PR()})}catch(e){PR=[]} pintar()};
   const np=$("npt"); if(np) np.onchange=()=>{N.pt=np.checked;N.ptMan=true};
   box.querySelectorAll('[id^="rn_"],[id^="ru_"],[id^="kobs_"],[id^="kdobs_"],#relobs,[id^="pt_"]').forEach(x=>{if(NT[x.id]!=null) x.value=NT[x.id]; x.oninput=()=>{NT[x.id]=x.value}});
 }
@@ -2750,7 +2755,7 @@ async function accion(a,el){
   try{
     switch(a){
       case"nueva": N.abierta=true; N.items=[]; N.fecha=HOY(); N.pt=null; N.ptMan=false; pintar();
-        try{PR=await llamar("rp_por_repartir",{dias:10})}catch(e){PR=[]} pintar(); setTimeout(()=>$("nfol")&&$("nfol").focus(),30); return;
+        try{PR=await llamar("rp_por_repartir",{dias:DIAS_PR()})}catch(e){PR=[]} pintar(); setTimeout(()=>$("nfol")&&$("nfol").focus(),30); return;
       case"cerrarnueva": N.abierta=false; pintar(); return;
       case"agregar": return agregarFolio($("nfol").value);
       case"qitem": guardarForm(); N.items.splice(+el.dataset.k,1); pintar(); return;
