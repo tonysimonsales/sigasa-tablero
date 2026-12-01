@@ -2902,14 +2902,17 @@ function pedidos(){
   return out;
 }
 // Back order de un parcial: tarjeta aparte (clave "folio/BO"), sin factura; empieza en En espera y avanza sola.
+// No se puede ocultar como Enviado mientras el pedido siga parcial: solo sale al cancelarse, cerrarse o surtirse completo en Microsip.
 // Si después se factura algo más, esa factura sigue con la tarjeta del pedido y el back order vuelve a empezar.
 function backOrder(p,fa,out){
   const k=p.f+"/BO", rb=REC.get(k), ultFa=fa.length?fa[fa.length-1][1]:"";
   const vale=!!(rb&&(!ultFa||loc(rb.movido)>=ultFa));
-  if(vale&&rb.etapa===ENV) return;
+  // Mientras el pedido siga parcial en Microsip (no cancelado ni cerrado), su back order nunca se oculta:
+  // si alguien lo marcó como Enviado sin que se facturara, regresa a En espera.
+  const reg=vale&&rb.etapa===ENV;
   out.push({f:k,ped:p.f,bo:true,c:p.c,via:D.vias[p.via]||"SIN VÍA",v:p.v,d:p.d,h:p.h,i:p.ip,tot:p.ip,s:"R",pct:p.pu?Math.round(p.su/p.pu*100):0,
     pausa:rb&&rb.pm?{m:rb.pm,n:rb.pn,por:rb.pp,f:rb.pf}:null,
-    etapa:vale?rb.etapa:1,auto:false,resto:false,nota:"",fac:false,fol:"",facs:"",movido:vale?rb.movido:null,por:vale?rb.por:null});
+    etapa:vale&&!reg?rb.etapa:1,auto:false,resto:false,nota:reg?"Regresó: sigue pendiente de surtir":"",fac:false,fol:"",facs:"",movido:vale?rb.movido:null,por:vale?rb.por:null});
 }
 const sinAc=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 const filtra=l=>{const ps=sinAc(bus).split(/\s+/).filter(Boolean);
