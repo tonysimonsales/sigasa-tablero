@@ -3203,11 +3203,11 @@ function pintar(){
     '<div class="cifra"><div class="k">Inventario a costo</div><div class="m">'+din(inv.total)+'</div><div class="ref">'+(inv.dias?f0.format(inv.dias)+" días de venta · ":"")+"sin movimiento "+din(inv.sinmov_total)+"</div></div>"+
     '<div class="cifra"><div class="k">Cobrado / Compras del mes</div><div class="m">'+din(D.cob[i])+'</div><div class="ref">compras '+din(D.comp[i])+" (sin IVA)</div></div>"+
     (D.arts||[]).map(t=>{let u=0,x=0; D.meses.forEach((m,k)=>{if(m>=t.desde.slice(0,7)){u+=t.u[k];x+=t.x[k]}});
-      const dias=Math.round((new Date(D.corte+"T12:00")-new Date(t.desde+"T12:00"))/864e5)+1, ritmo=u/Math.max(1,dias), falta=t.meta-u;
+      const ini=t.pv||t.desde, dias=Math.round((new Date(D.corte+"T12:00")-new Date(ini+"T12:00"))/864e5)+1, ritmo=u/Math.max(1,dias), falta=t.meta-u;
       const nd=falta>0&&ritmo>0?Math.ceil(falta/ritmo):null, lleg=nd!=null?new Date(new Date(D.corte+"T12:00").getTime()+nd*864e5):null;
       const pr=falta<=0?'<span class="up">ya llegó a '+f0.format(t.meta)+" piezas</span>":nd==null?"sin ventas todavía para proyectar":
         "faltan "+f0.format(falta)+" para "+f0.format(t.meta)+": <b>~"+f0.format(nd)+" días</b> al ritmo actual ("+f1.format(ritmo)+" u./día, ≈ "+lleg.toLocaleDateString("es-MX",{day:"numeric",month:"short",year:"numeric"})+")";
-      return '<div class="cifra"><div class="k">'+esc(t.n)+" ("+esc(t.k)+")</div><div class=\"m\">"+f0.format(u)+" u.</div><div class=\"ref\">desde el "+new Date(t.desde+"T12:00").toLocaleDateString("es-MX",{day:"numeric",month:"short"})+" · "+din(x)+"</div><div class=\"ref\">"+pr+"</div></div>"}).join("")+
+      return '<div class="cifra"><div class="k">'+esc(t.n)+" ("+esc(t.k)+")</div><div class=\"m\">"+f0.format(u)+" u.</div><div class=\"ref\">"+din(x)+(t.pv?" · primera venta el "+new Date(t.pv+"T12:00").toLocaleDateString("es-MX",{day:"numeric",month:"short"})+" ("+f0.format(dias)+(dias===1?" día":" días")+")":"")+"</div><div class=\"ref\">"+pr+"</div></div>"}).join("")+
     "</section>";
   // 2) Resultados
   h+=sec("Ventas y margen",grafica()+'<div id="dres"></div>'+
