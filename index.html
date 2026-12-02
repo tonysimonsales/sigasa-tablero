@@ -3200,9 +3200,9 @@ function pintar(){
     '<div class="cifra"><div class="k">Margen bruto estimado</div><div class="m">'+pc(mg)+'</div><div class="ref">utilidad bruta '+din(v-cs)+" · mes anterior "+pc(mgp)+"</div></div>"+
     '<div class="cifra"><div class="k">'+nm(D.meses[i-12])+' completo</div><div class="m">'+din(ant)+'</div><div class="ref">mes anterior: '+din(D.v[i-1])+" "+dif(D.v[i-1],D.v[i-13])+"</div></div>"+
     '<div class="cifra"><div class="k">Por cobrar (CxC)</div><div class="m">'+din(cxc.saldo)+'</div><div class="ref">vencido '+din(cxc.vencido)+" ("+pc(pct(cxc.vencido,cxc.saldo))+")"+(cxc.dso?" · "+f0.format(cxc.dso)+" días de cobro":"")+"</div></div>"+
-    '<div class="cifra"><div class="k">Por pagar (CxP)</div><div class="m">'+din(cxp.saldo)+'</div><div class="ref">vencido '+din(cxp.vencido)+" · vence en 7 días "+din(cxp.sem[1])+"</div></div>"+
     '<div class="cifra"><div class="k">Inventario a costo</div><div class="m">'+din(inv.total)+'</div><div class="ref">'+(inv.dias?f0.format(inv.dias)+" días de venta · ":"")+"sin movimiento "+din(inv.sinmov_total)+"</div></div>"+
     '<div class="cifra"><div class="k">Cobrado / Compras del mes</div><div class="m">'+din(D.cob[i])+'</div><div class="ref">compras '+din(D.comp[i])+" (sin IVA)</div></div>"+
+    (D.arts||[]).map(t=>'<div class="cifra"><div class="k">'+esc(t.n)+" ("+esc(t.k)+")</div><div class=\"m\">"+f0.format(t.u[i])+" u.</div><div class=\"ref\">"+din(t.x[i])+" · mes anterior "+f0.format(t.u[i-1])+" u."+(t.ua!=null?" (al día "+(+D.corte.slice(8,10))+": "+f0.format(t.ua)+")":"")+"</div></div>").join("")+
     "</section>";
   // 2) Resultados
   h+=sec("Ventas y margen",grafica()+'<div id="dres"></div>'+
