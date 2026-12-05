@@ -2522,7 +2522,7 @@ function historial(h){
     if(i.rel_directa){ev.push([i.confirmado_fecha||i.rel_creado,n+" la confirmó directamente en "+i.rel+" (la recibió ella del almacén)"+(i.rel_obs?' · “'+esc(i.rel_obs)+'”':"")+" · "+esc(i.confirmado_por||"")]); continue}
     ev.push([i.rel_creado,"Enviada a "+n+" en "+i.rel+" · "+esc(i.rel_creado_por||"")+(i.rel_obs?' · “'+esc(i.rel_obs)+'”':"")]);
     if(i.confirmado_fecha) ev.push([i.confirmado_fecha,(i.estado==="recibida"?n+" la recibió"+(i.nota?' · “'+esc(i.nota)+'”':""):n+' no la recibió: "'+esc(i.nota||"")+'"')+(i.ubicacion?" · "+esc(i.ubicacion):"")+" · "+esc(i.confirmado_por||"")])}
-  for(const b of h.bitacora||[]) ev.push([b.fecha,'<span class="rojo">✕ '+(b.editor?"Corrección de ":"")+esc(b.quien||"")+": "+esc(b.accion)+(b.detalle?" ("+esc(b.detalle)+")":"")+(b.motivo?' · "'+esc(b.motivo)+'"':"")+"</span>"]);
+  for(const b of h.bitacora||[]) if(b.accion==="antiguo"){ev.push([b.fecha,'<b>📋 '+esc(b.detalle||"Procesada con el sistema de reportes antiguo")+"</b> · no se sigue en el tablero"]);} else ev.push([b.fecha,'<span class="rojo">✕ '+(b.editor?"Corrección de ":"")+esc(b.quien||"")+": "+esc(b.accion)+(b.detalle?" ("+esc(b.detalle)+")":"")+(b.motivo?' · "'+esc(b.motivo)+'"':"")+"</span>"]);
   ev.sort((a,b)=>String(a[0]).localeCompare(String(b[0])));
   const base=f||u;
   return '<div class="rhist"><div><b>'+esc(h.folio)+"</b> · "+esc(base.cliente||"")+" "+pago(base)+'<div class="sub2">'+(f?"Facturada el "+fD(f.fecha)+" · ":"")+din(base.total)+(f&&f.vendedor?" · "+esc(f.vendedor):"")+(f&&f.cobrador?" · cobrador "+esc(f.cobrador)+" (cartera "+esc(f.cartera||"")+")":"")+"</div></div>"+
