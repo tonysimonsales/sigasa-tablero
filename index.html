@@ -2154,7 +2154,7 @@ const fH=s=>{if(!s)return"";const d=new Date(s);return fD(s)+" "+String(d.getHou
 const dias=s=>s?Math.max(0,Math.round((new Date(HOY()+"T12:00:00")-new Date((s.length<=10?s+"T12:00:00":s)))/864e5)):0;
 const pago=e=>e.contado===true?'<span class="rtag c">Contado</span>':e.contado===false?'<span class="rtag">Crédito</span>':"";
 let rpc=null, rol="", C=null, SAL=[], ENT=[], PR=[], REL=null, CP=null, PT=null, vista="salidas", sub="p", recib=null, prom=null;
-let ptRecibir=null, ptReg=null; const ptSel=new Set(), ptMarca=new Map(), ptCambio=new Map(); // Porteo Cancún
+let ptRecibir=null, ptReg=null, ptQuitar=null; const ptSel=new Set(), ptMarca=new Map(), ptCambio=new Map(); // Porteo Cancún
 const VIAS_PT=["REPARTO CANCUN","REPARTO PLAYA DEL CARMEN","REPARTO TULUM"];
 const unchk=new Set(), NT={}; // partidas de una relación desmarcadas (no llegaron) y textos escritos
 const N={abierta:false,fecha:"",veh:"",cho:"",items:[],via:""};
@@ -2568,7 +2568,7 @@ function filaPT(e,modo){
   return '<div class="rcard'+(r?" r-"+r:"")+'">'+(modo==="lista"&&ptPuede()?'<label class="rchk" style="float:right"><input type="checkbox" data-a="ptsel" data-e="'+e.id+'"'+(ptSel.has(e.id)?" checked":"")+"> Mandar</label>":"")+
     '<div class="top"><b>'+esc(e.folio)+" · "+esc(e.cliente||"")+"</b>"+pago(e)+'</div><div class="sub2">'+din(e.total)+" · "+esc(e.via||"")+" · salió de Mérida el "+fD(s.fecha)+" en "+esc(s.vehiculo)+"</div>"+info+
     (modo!=="ver"&&ptPuede()?'<div class="seg rres3">'+btn("entregada","Entregada")+btn("parcial","Parcial")+btn("no_entregada","No entregada")+"</div>":"")+det+
-    (modo==="entregar"&&ptPuede()&&e.resultado==="no_entregada"&&!d.r?'<div class="fila"><input type="text" class="busq" id="pt_x_'+e.id+'" placeholder="Por qué se cancela"><button type="button" class="btn" data-a="ptcancelar" data-e="'+e.id+'">Cancelar entrega</button></div>':"")+"</div>";
+    (modo==="entregar"&&ptPuede()&&e.resultado==="no_entregada"&&!d.r?'<div class="fila"><input type="text" class="busq" id="pt_x_'+e.id+'" placeholder="Por qué se cancela"><button type="button" class="btn" data-a="ptcancelar" data-e="'+e.id+'">Cancelar entrega</button></div>':"")+(modo==="lista"&&ptPuede()?(ptQuitar===e.id?'<div class="fila"><input type="text" class="busq" id="pt_q_'+e.id+'" placeholder="¿Por qué se regresa? (obligatorio)"><button type="button" class="btn" data-a="ptquitarok" data-e="'+e.id+'">Regresar a Por entregar</button><button type="button" class="link" data-a="ptquitarno">No</button></div>':'<div class="acc"><button type="button" class="link" data-a="ptquitar" data-e="'+e.id+'">Quitar de la lista</button></div>'):"")+"</div>";
 }
 function vPorteo(){
   if(!PT) return '<div class="vacio">Cargando…</div>';
@@ -2631,6 +2631,9 @@ async function accionPT(a,el){
       case"ptguardar": {const d=ptMarca.get(eid); el.disabled=true;
         await llamar("rp_pt_registrar",{ent:eid,d:{resultado:d.r,motivo:d.mot,pagada:d.pag!==false,trae_evidencia:d.ev!==false,comentario:ptTxt("pt_c_"+eid)}});
         ptMarca.delete(eid); delete NT["pt_c_"+eid]; return recarga("Guardado")}
+      case"ptquitar": ptQuitar=eid; pintar(); return;
+      case"ptquitarno": ptQuitar=null; pintar(); return;
+      case"ptquitarok": await llamar("rp_pt_quitar_lista",{ent:eid,mot:ptTxt("pt_q_"+eid)}); delete NT["pt_q_"+eid]; ptQuitar=null; ptSel.delete(eid); return recarga("La factura regresó a Por entregar al cliente");
       case"ptcancelar": await llamar("rp_pt_cancelar",{ent:eid,coment:ptTxt("pt_x_"+eid)}); delete NT["pt_x_"+eid]; return recarga("Entrega cancelada");
       case"ptsel": el.checked?ptSel.add(eid):ptSel.delete(eid); pintar(); return;
       case"ptselall": {const l=ptListas(); if(l.every(e=>ptSel.has(e.id))) ptSel.clear(); else l.forEach(e=>ptSel.add(e.id)); pintar(); return}
