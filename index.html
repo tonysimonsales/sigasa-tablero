@@ -151,6 +151,25 @@ tfoot td:first-child{background:var(--surface-2)}
 .tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
 .pestana{display:grid;gap:14px;min-width:0}
 /* Dirección */
+#pCom .cm-scroll{overflow:auto;max-height:72vh;max-width:100%}
+#pCom table.cm-z{min-width:0}
+#pCom table.cm-z tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--surface) 90%,var(--ink-3))}
+#pCom table.cm-z tbody tr:hover td{background:var(--line-soft)}
+#pCom table.cm-z .tl{text-align:left}
+#pCom table.cm-z thead th{position:sticky;top:0;z-index:3}
+#pCom table.crep th:nth-child(-n+3),#pCom table.crep td:nth-child(-n+3){position:sticky;z-index:2;text-align:left;background:var(--surface)}
+#pCom table.crep thead th:nth-child(-n+3){z-index:4;background:var(--surface-2)}
+#pCom table.crep th:nth-child(-n+3),#pCom table.crep td:nth-child(-n+3){box-sizing:border-box}
+#pCom table.crep th:nth-child(1),#pCom table.crep td:nth-child(1){left:0;width:70px;min-width:70px;max-width:70px}
+#pCom table.crep th:nth-child(2),#pCom table.crep td:nth-child(2){left:70px;width:98px;min-width:98px;max-width:98px;overflow:hidden;text-overflow:ellipsis}
+#pCom table.crep th:nth-child(3),#pCom table.crep td:nth-child(3){left:168px;width:320px;min-width:320px;max-width:320px;white-space:normal;box-shadow:2px 0 0 var(--line)}
+#pCom .q-asg{border-left:4px solid #7b5ea7;background:rgba(123,94,167,.07)}
+#pCom .q-tony{border-left:4px solid #1f7a8c;background:rgba(31,122,140,.07)}
+#pCom .crep-mini.q-asg,#pCom .crep-mini.q-tony{border-left-width:3px;padding-left:6px;margin:2px 0;border-radius:4px}
+#pCom .q-tag{background:none;border:0;font-weight:600}
+#pCom .q-tag.q-asg{color:#7b5ea7} #pCom .q-tag.q-tony{color:#1f7a8c}
+#pCom .crep-ley{display:flex;gap:14px;font-size:12px;margin:2px 0 8px}
+#pCom .crep-ley span{padding:2px 8px;border-radius:4px}
 #pCom .crep-sub{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 #pCom .crep-sub button{padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);cursor:pointer;font:inherit}
 #pCom .crep-sub button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
@@ -163,7 +182,6 @@ tfoot td:first-child{background:var(--surface-2)}
 #pCom .gris{color:var(--muted);font-weight:400;font-size:12px}
 #pCom .subt{font-size:13px;margin:14px 0 6px}
 #pCom table.crep td,#pCom table.crep th{font-size:12px;padding:3px 6px;white-space:nowrap}
-#pCom table.crep td:nth-child(3){white-space:normal;min-width:260px}
 #pCom .kit{border-bottom:1px dotted var(--muted);cursor:help}
 #pCom .crep-res{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:8px 0}
 #pCom .cmg{display:flex;gap:6px;align-items:flex-end;height:180px;margin:10px 0}
@@ -3291,9 +3309,17 @@ const DIAS=["domingo","lunes","martes","miercoles","jueves","viernes","sabado"],
 const QUIEN={tony:"Tony",asg:"Don Antonio"};
 let D=null, prom=null, sub="rep", verRep=null, filtroQ="", filtroProv="";
 const sec=(t,body,extra)=>'<section class="panel desg"><div class="ghead"><h2>'+t+"</h2>"+(extra||"")+"</div>"+body+"</section>";
-const tabla=(cab,filas,cls)=>'<div class="tabla-w"><table'+(cls?' class="'+cls+'"':"")+'><thead><tr>'+cab.map(c=>"<th>"+c+"</th>").join("")+"</tr></thead><tbody>"+
+const tabla=(cab,filas,cls)=>'<div class="tabla-w cm-scroll"><table'+(cls?' class="'+cls+'"':"")+'><thead><tr>'+cab.map(c=>"<th>"+c+"</th>").join("")+"</tr></thead><tbody>"+
   filas.map(f=>"<tr>"+f.map((x,i)=>i>=(f._t||1)&&typeof x!=="string"||(typeof x==="string"&&x.startsWith("\u0001"))?'<td class="n">'+String(x).replace("\u0001","")+"</td>":"<td>"+x+"</td>").join("")+"</tr>").join("")+"</tbody></table></div>";
 const N=x=>"\u0001"+x;
+// Tabla que se ordena al dar clic en el encabezado. cols: [titulo, num?]; filas: [{c:[html...], k:[valor para ordenar...]}]
+const ORD={};
+function tablaS(id,cols,filas){
+  const o=ORD[id]||{col:-1,dir:1};
+  if(o.col>=0) filas=filas.slice().sort((a,b)=>{const x=a.k[o.col],y=b.k[o.col]; return (typeof x==="number"&&typeof y==="number"?x-y:String(x??"").localeCompare(String(y??""),"es",{numeric:true}))*o.dir});
+  return '<div class="tabla-w cm-scroll"><table class="cm-z"><thead><tr>'+cols.map(([t,num],i)=>'<th data-cmo="'+id+'" data-i="'+i+'" class="'+(num?"":"tl")+'" aria-sort="'+(o.col===i?(o.dir<0?"descending":"ascending"):"none")+'">'+t+(o.col===i?(o.dir<0?" ↓":" ↑"):"")+"</th>").join("")+"</tr></thead><tbody>"+
+    filas.map(f=>"<tr>"+f.c.map((x,i)=>'<td class="'+(cols[i][1]?"n":"tl")+'">'+x+"</td>").join("")+"</tr>").join("")+"</tbody></table></div>";
+}
 const linNom=l=>D.lineas[String(l)]||"(sin línea)";
 const provNom=p=>p==null?"(sin proveedor)":(D.proveedores[String(p)]||String(p));
 
@@ -3320,7 +3346,7 @@ function verReporte(r){
     h+=tabla(CAB().concat(l.some(a=>a.kits)?["Kits"]:[]),l.map(a=>{const c=calc(a);
       const row=[esc(a.k),esc(a.kp),esc(a.n),N(a.ps[0]),N(a.ps[1]),N(a.ma),N(a.su),N(a.pe),...a.v.map(N),N(c.mv),N(a.om==null?"":a.om),N(c.sug),N(c.sug2)];
       if(l.some(x=>x.kits)) row.push(a.kits?'<span class="kit" title="'+esc(a.kits.map(k=>k[0]+" "+k[1]+" (exist. "+k[3]+")").join("\n"))+'">'+a.kv.join(" · ")+" en kits · "+a.kits.reduce((s,k)=>s+k[3],0)+" kits en exist.</span>":"");
-      return row}),"crep");
+      return row}),"crep cm-z");
   }
   return h;
 }
@@ -3331,29 +3357,32 @@ async function excel(r){
   const cab=CAB(), conKits=arts.some(a=>a.kits);
   const cabK=conKits?["Venta en kits "+ET().join("/"),"Kits (clave · existencia)","Kits en existencia"]:[];
   ws.addRow([periodo()]).font={bold:true};
+  let fila=2, t=0;
   for(const [lin,l] of porLinea(arts)){
-    const rl=ws.addRow(["LINEA: "+lin,null,"PROVEEDOR: "+provNom(r.p)]); rl.font={bold:true};
-    const rh=ws.addRow(cab.concat(cabK)); rh.font={bold:true}; rh.eachCell(c=>{c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFD9E1F2"}}; c.border={bottom:{style:"thin"}}});
-    for(const a of l){const c=calc(a);
-      ws.addRow([a.k,a.kp||null,a.n,a.ps[0],a.ps[1],a.ma,a.su,a.pe,...a.v,c.mv,a.om==null?null:a.om,c.sug,c.sug2].concat(conKits?(a.kits?[a.kv.join(" / "),a.kits.map(k=>k[0]+" · "+k[3]).join(", "),a.kits.reduce((s,k)=>s+k[3],0)]:[null,null,null]):[]));
-    }
+    const rl=ws.getRow(fila); rl.values=["LINEA: "+lin,null,"PROVEEDOR: "+provNom(r.p)]; rl.font={bold:true}; fila++;
+    // cada línea es una tabla de Excel: encabezado, filtros y filas en zebra
+    ws.addTable({name:"Linea"+(++t),ref:"A"+fila,headerRow:true,style:{theme:"TableStyleMedium2",showRowStripes:true},
+      columns:cab.concat(cabK).map(n=>({name:n,filterButton:true})),
+      rows:l.map(a=>{const c=calc(a); return [a.k,a.kp||"",a.n,a.ps[0],a.ps[1],a.ma,a.su,a.pe,...a.v,c.mv,a.om==null?null:a.om,c.sug,c.sug2].concat(conKits?(a.kits?[a.kv.join(" / "),a.kits.map(k=>k[0]+" · "+k[3]).join(", "),a.kits.reduce((s,k)=>s+k[3],0)]:["","",null]):[])})});
+    fila+=l.length+1;
   }
-  ws.getColumn(1).width=10; ws.getColumn(2).width=14; ws.getColumn(3).width=52; for(let i=4;i<=16;i++) ws.getColumn(i).width=9;
+  ws.getColumn(1).width=10; ws.getColumn(2).width=14; ws.getColumn(3).width=52; for(let i=4;i<=16;i++) ws.getColumn(i).width=10;
   if(conKits){ws.getColumn(17).width=18; ws.getColumn(18).width=36; ws.getColumn(19).width=10}
-  ws.getColumn(1).numFmt="@";
+  ws.views=[{state:"frozen",xSplit:3,ySplit:3}];   // encabezado de la primera línea y Clave, Clave prov. y Nombre fijos
   const buf=await wb.xlsx.writeBuffer(), url=URL.createObjectURL(new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
   const nombre=(r.nombre||provNom(r.p)).replace(/[^\w\- ]+/g,"").trim().replace(/\s+/g,"_").slice(0,40)+"_"+D.corte+".xlsx";
   const aa=document.createElement("a"); aa.href=url; aa.download=nombre; document.body.appendChild(aa); aa.click(); aa.remove(); setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
 function vReportes(){
   const hoy=DIAS[new Date().getDay()], cal=D.calendario;
-  const tarjeta=(r,i)=>'<div class="crep-it"><div><b>'+esc(r.nombre)+'</b><div class="gris">'+esc(QUIEN[r.quien]||r.quien)+" · "+(r.p==null?'<span class="down">sin proveedor ubicado (clave '+esc(r.clave)+")</span>":f0.format(articulosDe(r).length)+" artículos")+'</div></div><div class="acc"><button type="button" class="link" data-cm="ver" data-i="'+i+'">Ver</button><button type="button" class="btn" data-cm="xls" data-i="'+i+'"'+(r.p==null?" disabled":"")+">Descargar Excel</button></div></div>";
+  const tarjeta=(r,i)=>'<div class="crep-it q-'+r.quien+'"><div><b>'+esc(r.nombre)+'</b><div class="gris">'+esc(QUIEN[r.quien]||r.quien)+" · "+(r.p==null?'<span class="down">sin proveedor ubicado (clave '+esc(r.clave)+")</span>":f0.format(articulosDe(r).length)+" artículos")+'</div></div><div class="acc"><button type="button" class="link" data-cm="ver" data-i="'+i+'">Ver</button><button type="button" class="btn" data-cm="xls" data-i="'+i+'"'+(r.p==null?" disabled":"")+">Descargar Excel</button></div></div>";
   const deHoy=cal.map((r,i)=>[r,i]).filter(([r])=>r.dia===hoy);
-  let h=sec("Reportes de hoy · "+(DIAS_TX[hoy]||hoy),deHoy.length?'<div class="crep-l">'+deHoy.map(([r,i])=>tarjeta(r,i)).join("")+"</div>":'<p class="nota">Hoy no hay reportes en el calendario.</p>');
+  const ley='<div class="crep-ley"><span class="q-tony">Tony</span><span class="q-asg">Don Antonio</span></div>';
+  let h=sec("Reportes de hoy · "+(DIAS_TX[hoy]||hoy),ley+deHoy.length?'<div class="crep-l">'+deHoy.map(([r,i])=>tarjeta(r,i)).join("")+"</div>":'<p class="nota">Hoy no hay reportes en el calendario.</p>');
   const provs=Object.entries(D.proveedores).filter(([p])=>D.arts.some(a=>String(a.p)===p)).sort((a,b)=>a[1].localeCompare(b[1],"es"));
   h+=sec("Generar otro reporte",'<div class="fila"><input class="busq" id="cmprov" list="cmprovl" placeholder="Proveedor (escribe para buscar)" value="'+esc(filtroProv)+'"><datalist id="cmprovl">'+provs.map(([p,n])=>'<option value="'+esc(n)+'">').join("")+'</datalist><input class="busq" id="cmmarca" placeholder="Marca o inicio de la línea (opcional, p. ej. FOY)" style="max-width:260px"><button type="button" class="link" data-cm="ver-otro">Ver</button><button type="button" class="btn" data-cm="xls-otro">Descargar Excel</button></div><p class="nota">Mismo formato que los de Leidy. Para Urrea (110) escribe la marca para separar FOY, Surtek, Lock o Urrea.</p>');
   const dias=["lunes","martes","miercoles","jueves","viernes"];
-  h+=sec("Calendario de la semana",'<div class="crep-sem">'+dias.map(d=>'<div><h3 class="subt">'+DIAS_TX[d]+"</h3>"+["tony","asg"].map(q=>{const l=cal.map((r,i)=>[r,i]).filter(([r])=>r.dia===d&&r.quien===q); return l.length?'<div class="gris">'+QUIEN[q]+"</div>"+l.map(([r,i])=>'<div class="crep-mini"><span>'+esc(r.nombre)+'</span><button type="button" class="link" data-cm="xls" data-i="'+i+'" title="Descargar Excel"'+(r.p==null?" disabled":"")+">Excel</button></div>").join(""):""}).join("")+"</div>").join("")+"</div>");
+  h+=sec("Calendario de la semana",'<div class="crep-sem">'+dias.map(d=>'<div><h3 class="subt">'+DIAS_TX[d]+"</h3>"+["tony","asg"].map(q=>{const l=cal.map((r,i)=>[r,i]).filter(([r])=>r.dia===d&&r.quien===q); return l.length?'<div class="gris q-tag q-'+q+'">'+QUIEN[q]+"</div>"+l.map(([r,i])=>'<div class="crep-mini q-'+q+'"><span>'+esc(r.nombre)+'</span><button type="button" class="link" data-cm="xls" data-i="'+i+'" title="Descargar Excel"'+(r.p==null?" disabled":"")+">Excel</button></div>").join(""):""}).join("")+"</div>").join("")+"</div>");
   if(verRep) h+=sec("Reporte: "+esc(verRep.nombre||provNom(verRep.p))+(verRep.marca?" · "+esc(verRep.marca):""),verReporte(verRep),'<button type="button" class="btn" data-cm="xls-ver">Descargar Excel</button>');
   if(D.fuente_prov!=="precios_compra") h+='<p class="nota">Mientras llega de Microsip el proveedor predeterminado de cada artículo, se usa el de su última compra (o el más común de su línea). La clave del proveedor y el mínimo de compra (OrdMin) aparecen en cuanto llegan.</p>';
   return h;
@@ -3364,17 +3393,17 @@ function vOrdenes(){
   const q=filtroQ.toLowerCase(), l=D.ordenes.filter(o=>!q||provNom(o.p).toLowerCase().includes(q)||String(o.f).toLowerCase().includes(q));
   const tot=l.reduce((s,o)=>s+o.i,0), porP={}; for(const o of l){porP[o.p]=(porP[o.p]||0)+o.i}
   let h=sec("Órdenes de compra pendientes de recibir",'<div class="fila"><input class="busq" id="cmq" placeholder="Buscar proveedor o folio" value="'+esc(filtroQ)+'"></div><p class="nota">'+l.length+" órdenes · "+din(tot)+" por recibir (sin IVA). Las que traen artículos con pedidos de clientes esperando van marcadas.</p>"+
-    tabla(["Folio","Fecha","Días","Proveedor","Renglones","Piezas","Por recibir","Con clientes esperando"],l.slice().sort((a,b)=>a.d.localeCompare(b.d)).map(o=>[esc(o.f)+(o.parc?' <span class="gris">(parcial)</span>':""),esc(o.d),N(dias(o.d)),esc(provNom(o.p)),N(o.r),N(f0.format(o.u)),N(din(o.i)),o.nbo?'<span class="kit" title="'+esc(o.bo.join(", "))+'">'+o.nbo+" artículos</span>":""])));
-  h+=sec("Por proveedor",tabla(["Proveedor","Por recibir"],Object.entries(porP).sort((a,b)=>b[1]-a[1]).map(([p,v])=>[esc(provNom(+p)),N(din(v))])));
+    tablaS("oc",[["Folio"],["Fecha"],["Días",1],["Proveedor"],["Renglones",1],["Piezas",1],["Por recibir",1],["Con clientes esperando",1]],l.slice().sort((a,b)=>a.d.localeCompare(b.d)).map(o=>({c:[esc(o.f)+(o.parc?' <span class="gris">(parcial)</span>':""),esc(o.d),dias(o.d),esc(provNom(o.p)),o.r,f0.format(o.u),din(o.i),o.nbo?'<span class="kit" title="'+esc(o.bo.join(", "))+'">'+o.nbo+" artículos</span>":""],k:[o.f,o.d,dias(o.d),provNom(o.p),o.r,o.u,o.i,o.nbo]}))));
+  h+=sec("Por proveedor",tablaS("ocp",[["Proveedor"],["Órdenes",1],["Por recibir",1]],Object.entries(porP).sort((a,b)=>b[1]-a[1]).map(([p,v])=>{const n=l.filter(o=>String(o.p)===p).length; return {c:[esc(provNom(+p)),n,din(v)],k:[provNom(+p),n,v]}})));
   return h;
 }
 // ---------- 3. faltantes que frenan ventas ----------
 function vFaltantes(){
-  const q=filtroQ.toLowerCase(), l=D.faltantes.filter(x=>!q||(x.k+" "+x.n+" "+provNom(x.p)+" "+linNom(x.l)).toLowerCase().includes(q));
+  const q=filtroQ.toLowerCase(), l=D.faltantes.filter(x=>!q||(x.k+" "+x.n+" "+linNom(x.l)).toLowerCase().includes(q));
   const tot=l.reduce((s,x)=>s+x.i,0), sinOC=l.filter(x=>x.pe<=0);
-  let h=sec("Faltantes que frenan ventas",'<div class="fila"><input class="busq" id="cmq" placeholder="Buscar artículo, línea o proveedor" value="'+esc(filtroQ)+'"></div><p class="nota">Artículos con pedidos de clientes sin surtir mayores a la existencia. '+l.length+" artículos · "+din(tot)+" en pedidos detenidos · "+sinOC.length+" sin orden de compra en camino.</p>"+
-    tabla(["Clave","Artículo","Proveedor","Pedidos","Existencia","Falta","En OC","Detenido"],l.map(x=>[esc(x.k),esc(x.n),esc(provNom(x.p)),N(x.bo),N(x.su),N(x.fa),x.pe>0?N(x.pe):N('<span class="down">sin OC</span>'),N(din(x.i))])));
-  h+=sec("Agotados que sí se venden",'<p class="nota">Sin existencia y con venta en los últimos 3 meses (promedio mensual).</p>'+tabla(["Clave","Artículo","Línea","Proveedor","Venta/mes","Pedidos","En OC"],D.agotados.filter(x=>!q||(x.k+" "+x.n+" "+provNom(x.p)+" "+linNom(x.l)).toLowerCase().includes(q)).slice(0,200).map(x=>[esc(x.k),esc(x.n),esc(linNom(x.l)),esc(provNom(x.p)),N(f1.format(x.v3)),N(x.bo),N(x.pe)])));
+  let h=sec("Faltantes que frenan ventas",'<div class="fila"><input class="busq" id="cmq" placeholder="Buscar artículo o línea" value="'+esc(filtroQ)+'"></div><p class="nota">Artículos con pedidos de clientes sin surtir mayores a la existencia. '+l.length+" artículos · "+din(tot)+" en pedidos detenidos · "+sinOC.length+" sin orden de compra en camino.</p>"+
+    tablaS("fal",[["Clave"],["Artículo"],["Línea"],["Pedidos",1],["Existencia",1],["Falta",1],["En OC",1],["Detenido",1]],l.map(x=>({c:[esc(x.k),esc(x.n),esc(linNom(x.l)),x.bo,x.su,x.fa,x.pe>0?x.pe:'<span class="down">sin OC</span>',din(x.i)],k:[x.k,x.n,linNom(x.l),x.bo,x.su,x.fa,x.pe,x.i]}))));
+  h+=sec("Agotados que sí se venden",'<p class="nota">Sin existencia y con venta en los últimos 3 meses (promedio mensual).</p>'+tablaS("ago",[["Clave"],["Artículo"],["Línea"],["Venta/mes",1],["Pedidos",1],["En OC",1]],D.agotados.filter(x=>!q||(x.k+" "+x.n+" "+provNom(x.p)+" "+linNom(x.l)).toLowerCase().includes(q)).slice(0,300).map(x=>({c:[esc(x.k),esc(x.n),esc(linNom(x.l)),f1.format(x.v3),x.bo,x.pe],k:[x.k,x.n,linNom(x.l),x.v3,x.bo,x.pe]}))));
   return h;
 }
 // ---------- 4. compras por mes y proveedor ----------
@@ -3382,9 +3411,9 @@ function vCompras(){
   const m=D.m13, cm=D.compras_mes, co=D.costo_mes, n=m.length-1;
   const mx=Math.max(...cm,...co,1);
   const graf='<div class="cmg">'+m.map((x,i)=>'<div class="cmc"><div class="cmb"><b class="c1" style="height:'+(cm[i]/mx*100).toFixed(1)+'%" title="Compras '+din(cm[i])+'"></b><b class="c2" style="height:'+(co[i]/mx*100).toFixed(1)+'%" title="Venta a costo '+din(co[i])+'"></b></div><span>'+nm(x)+"</span></div>").join("")+'</div><p class="nota"><span class="lg c1"></span> Compras (sin IVA, menos devoluciones) · <span class="lg c2"></span> Venta a costo (estimada con el costo actual). Si las compras pasan a la venta a costo, el inventario crece.</p>';
-  let h=sec("Compras contra venta a costo",graf+tabla(["Mes","Compras","Venta a costo","Diferencia"],m.map((x,i)=>[nm(x)+(i===n?" (en curso)":""),N(din(cm[i])),N(din(co[i])),N('<span class="'+(cm[i]>co[i]?"down":"up")+'">'+din(cm[i]-co[i])+"</span>")]).reverse()));
+  let h=sec("Compras contra venta a costo",graf+tablaS("cmm",[["Mes"],["Compras",1],["Venta a costo",1],["Diferencia",1]],m.map((x,i)=>({c:[nm(x)+(i===n?" (en curso)":""),din(cm[i]),din(co[i]),'<span class="'+(cm[i]>co[i]?"down":"up")+'">'+din(cm[i]-co[i])+"</span>"],k:[x,cm[i],co[i],cm[i]-co[i]]})).reverse()));
   const tot12=p=>p.m.slice(0,n).reduce((s,v)=>s+v,0), T=D.compras_prov.reduce((s,p)=>s+tot12(p),0);
-  h+=sec("Compras por proveedor (12 meses cerrados)",tabla(["Proveedor","12 meses","%",nm(m[n-2]),nm(m[n-1]),nm(m[n])+" (en curso)"],D.compras_prov.map(p=>[esc(provNom(p.p)),N(din(tot12(p))),N(f1.format(T?tot12(p)/T*100:0)+"%"),N(din(p.m[n-2])),N(din(p.m[n-1])),N(din(p.m[n]))])));
+  h+=sec("Compras por proveedor (12 meses cerrados)",tablaS("cmp",[["Proveedor"],["12 meses",1],["%",1],[nm(m[n-2]),1],[nm(m[n-1]),1],[nm(m[n])+" (en curso)",1]],D.compras_prov.map(p=>({c:[esc(provNom(p.p)),din(tot12(p)),f1.format(T?tot12(p)/T*100:0)+"%",din(p.m[n-2]),din(p.m[n-1]),din(p.m[n])],k:[provNom(p.p),tot12(p),tot12(p),p.m[n-2],p.m[n-1],p.m[n]]}))));
   return h;
 }
 // ---------- 5. salud del inventario ----------
@@ -3393,7 +3422,7 @@ function vInventario(){
   const T=k=>l.reduce((s,x)=>s+(x[k]||0),0);
   let h=sec("Salud del inventario por línea",'<div class="fila"><input class="busq" id="cmq" placeholder="Buscar línea" value="'+esc(filtroQ)+'"></div><p class="nota">Inventario a costo en 1Sucursal. Meses = inventario ÷ venta promedio a costo de los últimos 3 meses. Sobreinventario = lo que pasa de 6 meses de venta. Sin movimiento = con existencia y sin venta en 6 meses.</p>'+
     '<div class="crep-res"><div class="cifra"><div class="k">Inventario</div><div class="m">'+din(T("val"))+'</div></div><div class="cifra"><div class="k">Sobreinventario</div><div class="m">'+din(T("sob"))+'</div></div><div class="cifra"><div class="k">Sin movimiento 6 meses</div><div class="m">'+din(T("sin"))+'</div></div><div class="cifra"><div class="k">Agotados con venta</div><div class="m">'+f0.format(T("agot"))+"</div></div></div>"+
-    tabla(["Línea","Artículos","Inventario","Venta/mes a costo","Meses","Sobreinventario","Sin movimiento","Agotados con venta"],l.map(x=>[esc(linNom(x.l)),N(x.n),N(din(x.val)),N(din(x.vta)),N(x.meses==null?"—":'<span class="'+(x.meses>6?"down":"")+'">'+f1.format(x.meses)+"</span>"),N(din(x.sob)+(x.nsob?' <span class="gris">('+x.nsob+")</span>":"")),N(din(x.sin)+(x.nsin?' <span class="gris">('+x.nsin+")</span>":"")),N(x.agot)])));
+    tablaS("inv",[["Línea"],["Artículos",1],["Inventario",1],["Venta/mes a costo",1],["Meses",1],["Sobreinventario",1],["Sin movimiento",1],["Agotados con venta",1]],l.map(x=>({c:[esc(linNom(x.l)),x.n,din(x.val),din(x.vta),x.meses==null?"—":'<span class="'+(x.meses>6?"down":"")+'">'+f1.format(x.meses)+"</span>",din(x.sob)+(x.nsob?' <span class="gris">('+x.nsob+")</span>":""),din(x.sin)+(x.nsin?' <span class="gris">('+x.nsin+")</span>":""),x.agot],k:[linNom(x.l),x.n,x.val,x.vta,x.meses==null?1e9:x.meses,x.sob,x.sin,x.agot]}))));
   return h;
 }
 const SUBS=[["rep","Reportes"],["oc","Órdenes pendientes"],["fal","Faltantes"],["com","Compras por mes"],["inv","Inventario"]];
@@ -3410,6 +3439,8 @@ function otro(){
   return {p:+e[0],nombre:e[1],marca:marca||null};
 }
 async function clic(ev){
+  const th=ev.target.closest("[data-cmo]");
+  if(th&&$("pCom").contains(th)){const id=th.dataset.cmo,i=+th.dataset.i,o=ORD[id]||{col:-1,dir:1}; ORD[id]=o.col===i?{col:i,dir:-o.dir}:{col:i,dir:th.classList.contains("tl")?1:-1}; pintar(); return}
   const b=ev.target.closest("[data-cm]"); if(!b||!$("pCom").contains(b)) return;
   const a=b.dataset.cm;
   try{
