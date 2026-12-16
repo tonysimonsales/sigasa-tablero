@@ -3330,7 +3330,7 @@ function articulosDe(r){ // r: {p, marca}
 function calc(a){const mv=Math.max(...a.v); return {mv, sug:Math.max(0,mv-a.su-a.pe), sug2:Math.max(0,2*mv-a.su-a.pe)}}
 function porLinea(arts){
   const g=new Map(); for(const a of arts){const k=linNom(a.l); if(!g.has(k)) g.set(k,[]); g.get(k).push(a)}
-  const ord=[...g.keys()].sort((x,y)=>(/DESCONT/i.test(y)-/DESCONT/i.test(x))||x.localeCompare(y,"es"));
+  const ord=[...g.keys()].sort((x,y)=>(/DESCONT/i.test(x)-/DESCONT/i.test(y))||x.localeCompare(y,"es"));   // descontinuados al final
   return ord.map(k=>[k,g.get(k).sort((x,y)=>x.n.localeCompare(y.n,"es"))]);
 }
 const ET=()=>D.etiquetas, PSN=()=>["P.S. "+cap(ET()[3]),"P.S. "+cap(ET()[2])];
@@ -3356,14 +3356,22 @@ async function excel(r){
   const arts=articulosDe(r), wb=new ExcelJS.Workbook(), ws=wb.addWorksheet("Report");
   const cab=CAB(), conKits=arts.some(a=>a.kits);
   const cabK=conKits?["Venta en kits "+ET().join("/"),"Kits (clave · existencia)","Kits en existencia"]:[];
-  ws.addRow([periodo()]).font={bold:true};
+  ws.addRow([periodo()]).font={bold:true,size:12};
   let fila=2, t=0;
   for(const [lin,l] of porLinea(arts)){
     const rl=ws.getRow(fila); rl.values=["LINEA: "+lin,null,"PROVEEDOR: "+provNom(r.p)]; rl.font={bold:true}; fila++;
     // cada línea es una tabla de Excel: encabezado, filtros y filas en zebra
-    ws.addTable({name:"Linea"+(++t),ref:"A"+fila,headerRow:true,style:{theme:"TableStyleMedium2",showRowStripes:true},
+    ws.addTable({name:"Linea"+(++t),ref:"A"+fila,headerRow:true,style:{theme:"TableStyleLight1",showRowStripes:false},
       columns:cab.concat(cabK).map(n=>({name:n,filterButton:true})),
       rows:l.map(a=>{const c=calc(a); return [a.k,a.kp||"",a.n,a.ps[0],a.ps[1],a.ma,a.su,a.pe,...a.v,c.mv,a.om==null?null:a.om,c.sug,c.sug2].concat(conKits?(a.kits?[a.kv.join(" / "),a.kits.map(k=>k[0]+" · "+k[3]).join(", "),a.kits.reduce((s,k)=>s+k[3],0)]:["","",null]):[])})});
+    // formato como el de Tony: encabezado azul, todo en negritas, zebra gris y colores por columna
+    const COL={6:"FF006100",7:"FF0000FF",8:"FFFF0000",13:"FF0000FF",14:"FF7030A0",15:"FFFF0000",16:"FFC00000"};
+    const CAB_COL={6:"FF003300",8:"FFFF0000",14:"FF3B1A5C",15:"FFFF0000",16:"FFC00000"};
+    const rh=ws.getRow(fila);
+    for(let ci=1;ci<=cab.length+cabK.length;ci++){const cc=rh.getCell(ci); cc.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF4F81BD"}}; cc.font={bold:true,color:{argb:CAB_COL[ci]||"FFFFFFFF"}}}
+    for(let k=1;k<=l.length;k++){const rr=ws.getRow(fila+k);
+      for(let ci=1;ci<=cab.length+cabK.length;ci++){const cc=rr.getCell(ci); cc.font={bold:true,color:{argb:COL[ci]||"FF000000"}};
+        cc.fill={type:"pattern",pattern:"solid",fgColor:{argb:k%2?"FFD9D9D9":"FFFFFFFF"}}}}
     fila+=l.length+1;
   }
   ws.getColumn(1).width=10; ws.getColumn(2).width=14; ws.getColumn(3).width=52; for(let i=4;i<=16;i++) ws.getColumn(i).width=10;
