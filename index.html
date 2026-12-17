@@ -3260,9 +3260,7 @@ function pintar(){
       const pc_=Math.min(100,t.meta?u/t.meta*100:0), col=tope?(u>=t.meta?"#c0392b":u>=t.meta*.75?"#e0a800":"#2e9e5b"):"";
       const barra=tope?'<div class="meta"><b style="width:'+pc_.toFixed(1)+"%;background:"+col+'"></b></div>':"";
       const exi=t.arma!=null?'<div class="ref">existencia del kit '+f0.format(t.ex||0)+" · con los componentes se pueden armar <b>"+f0.format(t.arma)+"</b>"+(tope&&falta>0&&t.arma<falta?' <span class="down">(no alcanza para llegar a '+f0.format(t.meta)+")</span>":"")+"</div>":"";
-      const tv=(t.vd||[]).reduce((a,r)=>a+r[1],0);
-      const det='<div class="segvd" hidden>'+((t.vd||[]).length?tabla(["Vendedor","Piezas"],t.vd.map(r=>[esc(r[0]),f0.format(r[1])]),["Total",f0.format(tv)]):'<p class="nota">Sin ventas todavía.</p>')+"</div>";
-      return '<div class="cifra segc" data-seg="'+j+'" style="cursor:pointer" title="Clic: piezas por vendedor"><div class="k">'+esc(t.n)+" ("+esc(t.k)+")"+(tope?" · tope "+f0.format(t.meta):"")+"</div><div class=\"m\">"+f0.format(u)+(tope?" / "+f0.format(t.meta):"")+" u.</div>"+barra+"<div class=\"ref\">"+din(x)+(t.pv?" · primera venta el "+new Date(t.pv+"T12:00").toLocaleDateString("es-MX",{day:"numeric",month:"short"})+" ("+f0.format(dias)+(dias===1?" día":" días")+")":"")+"</div><div class=\"ref\">"+pr+"</div>"+exi+'<div class="ref" style="opacity:.7">▸ clic para ver piezas por vendedor</div>'+det+"</div>"}).join("")+
+      return '<div class="cifra segc" data-seg="'+j+'" style="cursor:pointer" title="Clic: piezas por vendedor"><div class="k">'+esc(t.n)+" ("+esc(t.k)+")"+(tope?" · tope "+f0.format(t.meta):"")+"</div><div class=\"m\">"+f0.format(u)+(tope?" / "+f0.format(t.meta):"")+" u.</div>"+barra+"<div class=\"ref\">"+din(x)+(t.pv?" · primera venta el "+new Date(t.pv+"T12:00").toLocaleDateString("es-MX",{day:"numeric",month:"short"})+" ("+f0.format(dias)+(dias===1?" día":" días")+")":"")+"</div><div class=\"ref\">"+pr+"</div>"+exi+'<div class="ref" style="opacity:.7">Clic para ver piezas por vendedor</div></div>'}).join("")+
     "</section>";
   // 2) Resultados
   h+=sec("Ventas y margen",grafica()+'<div id="dres"></div>'+
@@ -3291,8 +3289,18 @@ function pintar(){
     '<h3 style="margin-top:14px">Proveedores con más saldo</h3>'+tabla(["Proveedor","Saldo","Vencido"],cxp.top.map(r=>[esc(r[0]),din(r[1]),r[2]?din(r[2]):"—"]))+"</div></div>"+
     (cxp.ppago.length?"<h3 style=\"margin-top:14px\">Descuentos por pronto pago vigentes</h3>"+tabla(["Proveedor","Factura","Saldo","Pagar antes del","Descuento","Ahorro"],cxp.ppago.map(r=>[esc(r[0]),esc(r[1]),din(r[2]),(+r[3].slice(8,10))+" "+MES[+r[3].slice(5,7)-1],pc(r[4]),din(r[5])])):""),"ddin");
   box.innerHTML=h; resultados();
-  box.querySelectorAll(".segc").forEach(cd=>cd.addEventListener("click",e=>{if(e.target.closest(".segvd"))return; const v=cd.querySelector(".segvd"); v.hidden=!v.hidden;
-    cd.querySelector(".ref[style]").textContent=(v.hidden?"▸ clic para ver":"▾ clic para ocultar")+" piezas por vendedor"}));
+  box.querySelectorAll(".segc").forEach(cd=>cd.addEventListener("click",()=>porVendedor(D.arts[+cd.dataset.seg])));
+}
+// hoja encima (como el detalle de pedidos) con las piezas que lleva cada vendedor de un artículo seguido
+function porVendedor(t){
+  const velo=$("velo"), vd=t.vd||[], tv=vd.reduce((a,r)=>a+r[1],0);
+  const desde=t.pv?"desde la primera venta ("+new Date(t.pv+"T12:00").toLocaleDateString("es-MX",{day:"numeric",month:"short",year:"numeric"})+")":"sin ventas todavía";
+  velo.innerHTML='<div class="hoja ficha" role="dialog" aria-modal="true" aria-label="Piezas por vendedor"><header><div style="min-width:0"><h3>'+esc(t.n)+" ("+esc(t.k)+")</h3>"+
+    '<div class="sub2">Piezas vendidas por vendedor · '+desde+(t.tipo==="tope"?" · tope "+f0.format(t.meta):" · meta "+f0.format(t.meta))+'</div></div><button type="button" class="link" id="segcerrar">Cerrar</button></header><div class="cuerpo">'+
+    (vd.length?tabla(["Vendedor","Piezas","% del total"],vd.map(r=>[esc(r[0]),f0.format(r[1]),tv?f1.format(r[1]/tv*100)+"%":"—"]),["Total",f0.format(tv),"100%"]):'<div class="vacio">Todavía no hay ventas de este artículo.</div>')+
+    '<p class="nota">Facturas y mostrador menos devoluciones, al cierre del '+(+D.corte.slice(8,10))+" "+MES[+D.corte.slice(5,7)-1]+".</p></div></div>";
+  velo.hidden=false; const fin=()=>{velo.hidden=true;velo.innerHTML=""};
+  $("segcerrar").onclick=fin; velo.onclick=e=>{if(e.target===velo)fin()};
 }
 async function cargar(){
   if(window.FUENTE&&window.FUENTE.direccion) D=await window.FUENTE.direccion();
