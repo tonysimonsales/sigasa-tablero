@@ -3248,12 +3248,21 @@ function pintar(){
     '<div class="cifra"><div class="k">Por cobrar (CxC)</div><div class="m">'+din(cxc.saldo)+'</div><div class="ref">vencido '+din(cxc.vencido)+" ("+pc(pct(cxc.vencido,cxc.saldo))+")"+(cxc.dso?" · "+f0.format(cxc.dso)+" días de cobro":"")+"</div></div>"+
     '<div class="cifra"><div class="k">Inventario a costo</div><div class="m">'+din(inv.total)+'</div><div class="ref">'+(inv.dias?f0.format(inv.dias)+" días de venta · ":"")+"sin movimiento "+din(inv.sinmov_total)+"</div></div>"+
     '<div class="cifra"><div class="k">Cobrado / Compras del mes</div><div class="m">'+din(D.cob[i])+'</div><div class="ref">compras '+din(D.comp[i])+" (sin IVA)</div></div>"+
-    (D.arts||[]).map(t=>{let u=0,x=0; D.meses.forEach((m,k)=>{if(m>=t.desde.slice(0,7)){u+=t.u[k];x+=t.x[k]}});
-      const ini=t.pv||t.desde, dias=Math.round((new Date(D.corte+"T12:00")-new Date(ini+"T12:00"))/864e5)+1, ritmo=u/Math.max(1,dias), falta=t.meta-u;
+    (D.arts||[]).map((t,j)=>{let u=0,x=0; D.meses.forEach((m,k)=>{if(m>=t.desde.slice(0,7)){u+=t.u[k];x+=t.x[k]}});
+      const tope=t.tipo==="tope", ini=t.pv||t.desde, dias=Math.round((new Date(D.corte+"T12:00")-new Date(ini+"T12:00"))/864e5)+1, ritmo=t.pv?u/Math.max(1,dias):0, falta=t.meta-u;
       const nd=falta>0&&ritmo>0?Math.ceil(falta/ritmo):null, lleg=nd!=null?new Date(new Date(D.corte+"T12:00").getTime()+nd*864e5):null;
-      const pr=falta<=0?'<span class="up">ya llegó a '+f0.format(t.meta)+" piezas</span>":nd==null?"sin ventas todavía para proyectar":
-        "faltan "+f0.format(falta)+" para "+f0.format(t.meta)+": <b>~"+f0.format(nd)+" días</b> al ritmo actual ("+f1.format(ritmo)+" u./día, ≈ "+lleg.toLocaleDateString("es-MX",{day:"numeric",month:"short",year:"numeric"})+")";
-      return '<div class="cifra"><div class="k">'+esc(t.n)+" ("+esc(t.k)+")</div><div class=\"m\">"+f0.format(u)+" u.</div><div class=\"ref\">"+din(x)+(t.pv?" · primera venta el "+new Date(t.pv+"T12:00").toLocaleDateString("es-MX",{day:"numeric",month:"short"})+" ("+f0.format(dias)+(dias===1?" día":" días")+")":"")+"</div><div class=\"ref\">"+pr+"</div></div>"}).join("")+
+      const fch=d=>d.toLocaleDateString("es-MX",{day:"numeric",month:"short",year:"numeric"});
+      let pr;
+      if(tope){ pr=falta<=0?'<span class="down"><b>Tope alcanzado</b>'+(u>t.meta?": se pasó por "+f0.format(u-t.meta):"")+"</span>":
+          !t.pv?"sin ventas todavía":"quedan <b>"+f0.format(falta)+"</b> de "+f0.format(t.meta)+" · al ritmo actual ("+f1.format(ritmo)+" u./día) se llega en <b>~"+f0.format(nd)+" días</b> (≈ "+fch(lleg)+")"; }
+      else pr=falta<=0?'<span class="up">ya llegó a '+f0.format(t.meta)+" piezas</span>":nd==null?"sin ventas todavía para proyectar":
+        "faltan "+f0.format(falta)+" para "+f0.format(t.meta)+": <b>~"+f0.format(nd)+" días</b> al ritmo actual ("+f1.format(ritmo)+" u./día, ≈ "+fch(lleg)+")";
+      const pc_=Math.min(100,t.meta?u/t.meta*100:0), col=tope?(u>=t.meta?"#c0392b":u>=t.meta*.75?"#e0a800":"#2e9e5b"):"";
+      const barra=tope?'<div class="meta"><b style="width:'+pc_.toFixed(1)+"%;background:"+col+'"></b></div>':"";
+      const exi=t.arma!=null?'<div class="ref">existencia del kit '+f0.format(t.ex||0)+" · con los componentes se pueden armar <b>"+f0.format(t.arma)+"</b>"+(tope&&falta>0&&t.arma<falta?' <span class="down">(no alcanza para llegar a '+f0.format(t.meta)+")</span>":"")+"</div>":"";
+      const tv=(t.vd||[]).reduce((a,r)=>a+r[1],0);
+      const det='<div class="segvd" hidden>'+((t.vd||[]).length?tabla(["Vendedor","Piezas"],t.vd.map(r=>[esc(r[0]),f0.format(r[1])]),["Total",f0.format(tv)]):'<p class="nota">Sin ventas todavía.</p>')+"</div>";
+      return '<div class="cifra segc" data-seg="'+j+'" style="cursor:pointer" title="Clic: piezas por vendedor"><div class="k">'+esc(t.n)+" ("+esc(t.k)+")"+(tope?" · tope "+f0.format(t.meta):"")+"</div><div class=\"m\">"+f0.format(u)+(tope?" / "+f0.format(t.meta):"")+" u.</div>"+barra+"<div class=\"ref\">"+din(x)+(t.pv?" · primera venta el "+new Date(t.pv+"T12:00").toLocaleDateString("es-MX",{day:"numeric",month:"short"})+" ("+f0.format(dias)+(dias===1?" día":" días")+")":"")+"</div><div class=\"ref\">"+pr+"</div>"+exi+'<div class="ref" style="opacity:.7">▸ clic para ver piezas por vendedor</div>'+det+"</div>"}).join("")+
     "</section>";
   // 2) Resultados
   h+=sec("Ventas y margen",grafica()+'<div id="dres"></div>'+
@@ -3282,6 +3291,8 @@ function pintar(){
     '<h3 style="margin-top:14px">Proveedores con más saldo</h3>'+tabla(["Proveedor","Saldo","Vencido"],cxp.top.map(r=>[esc(r[0]),din(r[1]),r[2]?din(r[2]):"—"]))+"</div></div>"+
     (cxp.ppago.length?"<h3 style=\"margin-top:14px\">Descuentos por pronto pago vigentes</h3>"+tabla(["Proveedor","Factura","Saldo","Pagar antes del","Descuento","Ahorro"],cxp.ppago.map(r=>[esc(r[0]),esc(r[1]),din(r[2]),(+r[3].slice(8,10))+" "+MES[+r[3].slice(5,7)-1],pc(r[4]),din(r[5])])):""),"ddin");
   box.innerHTML=h; resultados();
+  box.querySelectorAll(".segc").forEach(cd=>cd.addEventListener("click",e=>{if(e.target.closest(".segvd"))return; const v=cd.querySelector(".segvd"); v.hidden=!v.hidden;
+    cd.querySelector(".ref[style]").textContent=(v.hidden?"▸ clic para ver":"▾ clic para ocultar")+" piezas por vendedor"}));
 }
 async function cargar(){
   if(window.FUENTE&&window.FUENTE.direccion) D=await window.FUENTE.direccion();
