@@ -2236,7 +2236,11 @@ async function cargar(){
   const pend=rol==="cyc"?relsPend("cyc").length+(CP||[]).length+relsPendCart(true).length:misCart().length?relsPendCart(true).length:enRuta().length+sinDecision().length+relsPend("archivo").length+ptRegPend().length;
   const b=$("ebadge"); b.textContent=pend; b.hidden=!pend;
 }
-const salida=id=>SAL.find(s=>s.id===id);
+// índices que se rehacen en cada pintar(): antes cada búsqueda recorría todas las salidas / relaciones (muy lento al seleccionar)
+let IX_SAL=null, IX_REL=null;
+const salida=id=>{if(!IX_SAL||IX_SAL.src!==SAL||IX_SAL.n!==SAL.length){IX_SAL=new Map(SAL.map(s=>[s.id,s])); IX_SAL.src=SAL; IX_SAL.n=SAL.length} return IX_SAL.get(id)};
+function relDe(eid){if(!IX_REL||IX_REL.src!==REL){IX_REL=new Map(); IX_REL.src=REL; for(const r of REL||[]) for(const i of r.items){let l=IX_REL.get(i.entrega_id); if(!l) IX_REL.set(i.entrega_id,l=[]); l.push({i,r})}}
+  return IX_REL.get(eid)||[]}
 const deSalida=id=>ENT.filter(e=>e.salida_id===id).sort((a,b)=>a.orden-b.orden);
 const enRuta=()=>SAL.filter(s=>s.estado==="en_ruta"&&!s.porteo);
 const ptPend=e=>{const s=salida(e.salida_id); return !!(s&&s.porteo&&!e.pt_mer_fecha)}; // factura en manos de Cancún
@@ -2250,6 +2254,7 @@ function reprogramadas(){const u=ultimas(); return ENT.filter(e=>e.resultado==="
 
 /* ---------- Pintado general ---------- */
 function pintar(){
+  IX_SAL=null; IX_REL=null;   // los datos pudieron cambiar: se rehacen al primer uso
   const V=rol==="cyc"?[["evid","Evidencias"]]:rol==="porteo"?[["porteo","Porteo Cancún"]]:[["salidas","Salidas"]].concat(PT?[["porteo","Porteo Cancún"]]:[],[["recibir","Recepción"],["noent","No entregados"],["evid","Evidencias"]]);
   const nR=enRuta().length+ptRegPend().length, nN=sinDecision().length;
   $("evistas").innerHTML=V.map(([k,t])=>'<button type="button" data-v="'+k+'" aria-pressed="'+(vista===k)+'">'+t+
@@ -2496,7 +2501,7 @@ function vDestino(d){
 }
 // Estado de una entrega para un destino: hecho (evidencia recibida), enviada (en una relación por confirmar) o falta
 function estDest(e,d){
-  const its=[]; for(const r of REL) for(const i of r.items) if(i.entrega_id===e.id&&i.destino===d) its.push({i,r});
+  const its=relDe(e.id).filter(x=>x.i.destino===d);
   const p=its.find(x=>x.i.estado==="pendiente"), ok=its.find(x=>x.i.estado==="recibida");
   if(d==="cyc"?e.ev_cyc_fecha:e.ev_arch_fecha) return {d,st:"hecho",rel:ok&&ok.r.folio};
   if(p) return {d,st:"enviada",rel:p.r.folio};
