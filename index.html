@@ -3350,7 +3350,9 @@ const provNom=p=>p==null?"(sin proveedor)":(D.proveedores[String(p)]||String(p))
 // ---------- reporte por línea (formato de Leidy) ----------
 function articulosDe(r){ // r: {p, marca, lineas_extra}: lineas_extra = líneas completas que se agregan sin importar el proveedor
   const extra=(r.lineas_extra||[]).map(x=>x.trim().toUpperCase());
-  return D.arts.filter(a=>(a.p===r.p&&(!r.marca||linNom(a.l).toUpperCase().startsWith(r.marca.toUpperCase())))||extra.includes(linNom(a.l).trim().toUpperCase()));
+  return D.arts.filter(a=>(a.p===r.p&&(!r.marca||linNom(a.l).toUpperCase().startsWith(r.marca.toUpperCase())))||extra.includes(linNom(a.l).trim().toUpperCase()))
+    // artículo de otro proveedor (línea extra): clave y mínimo del proveedor del reporte; si no los tiene en Microsip, vacíos
+    .map(a=>{if(a.p===r.p) return a; const x=(a.px||{})[String(r.p)]; return {...a,kp:x?x[0]:"",om:x?x[1]:null}});
 }
 function calc(a){const mv=Math.max(...a.v); return {mv, sug:Math.max(0,mv-a.su-a.pe), sug2:Math.max(0,2*mv-a.su-a.pe)}}
 function porLinea(arts){
