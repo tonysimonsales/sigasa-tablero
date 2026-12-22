@@ -3379,7 +3379,7 @@ async function excel(r){
   const carga=src=>new Promise((ok,mal)=>{const s=document.createElement("script"); s.src=src; s.onload=ok; s.onerror=mal; document.head.appendChild(s)});
   if(!window.ExcelJS) await carga("exceljs.min.js").catch(()=>carga("https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js")).catch(()=>{throw new Error("No se pudo cargar el generador de Excel")});
   const arts=articulosDe(r), wb=new ExcelJS.Workbook(), ws=wb.addWorksheet("Report");
-  const cab=CAB(), conKits=arts.some(a=>a.kits);
+  const cab=CAB(), conKits=false;   // Tony 22 dic: el Excel ya no lleva las columnas de kits (las ventas dentro de kits siguen sin contar en el componente)
   const cabK=conKits?["Venta en kits "+ET().join("/"),"Kits (clave · existencia)","Kits en existencia"]:[];
   ws.addRow([periodo()]).font={bold:true,size:12};
   let fila=2, t=0;
