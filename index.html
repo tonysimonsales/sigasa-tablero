@@ -2647,6 +2647,9 @@ function vPtRecibirMerida(){
   const g=ptRegPend().find(x=>x.id===ptReg); if(!g){ptReg=null; return vRecibir()}
   const es=g.ids.map(ptEntDe).filter(Boolean);
   const fila=e=>{const c=ptCambio.get(e.id), r=c?c.r:e.resultado;
+    if(c&&c.nl) return '<div class="rcard r-no_entregada" style="opacity:.75"><div class="top"><b>'+esc(e.folio)+" · "+esc(e.cliente||"")+'</b> <b class="rojo">NO LLEGÓ</b></div><div class="sub2">'+din(e.total)+" · "+esc(e.via||"")+"</div>"+
+      '<div class="sub2">Sale de este reporte y regresa a Cancún a <b>3. Listas para mandar a Mérida</b>.</div>'+
+      '<div class="fila"><input type="text" class="busq" id="pt_o_'+e.id+'" placeholder="Observación (obligatoria): ¿qué pasó?"></div><div class="acc"><button type="button" class="link" data-a="ptcquitar" data-e="'+e.id+'">Sí llegó (deshacer)</button></div></div>';
     const btn=(v,t)=>'<button type="button" data-a="ptcres" data-e="'+e.id+'" data-r="'+v+'" aria-pressed="'+(r===v)+'">'+t+"</button>";
     return '<div class="rcard r-'+r+'"><div class="top"><b>'+esc(e.folio)+" · "+esc(e.cliente||"")+"</b>"+pago(e)+'</div><div class="sub2">'+din(e.total)+" · "+esc(e.via||"")+"</div>"+
       '<div class="sub2">Cancún: <b>'+ptRes(e)+"</b>"+(e.motivo?" · "+esc(e.motivo):"")+(e.contado&&e.resultado!=="no_entregada"?(e.pagada===false?' · <b class="rojo">no pagada</b>':" · pagada"):"")+(e.comentario?' · “'+esc(e.comentario)+'”':"")+(e.trae_evidencia===false?' · <b class="rojo">sin evidencia</b>':"")+"</div>"+
@@ -2654,11 +2657,12 @@ function vPtRecibirMerida(){
         '<div class="fila">'+(r==="no_entregada"?'<select data-a="ptcmot" data-e="'+e.id+'"><option value="">Motivo…</option>'+PT.motivos.map(m=>"<option"+(m===(c.mot||"")?" selected":"")+">"+esc(m)+"</option>").join("")+"</select>":
           (e.contado===true?'<label class="rchk"><input type="checkbox" data-a="ptcpag" data-e="'+e.id+'"'+(c.pag!==false?" checked":"")+"> Está pagada</label>":"")+'<label class="rchk"><input type="checkbox" data-a="ptcev" data-e="'+e.id+'"'+(c.ev!==false?" checked":"")+"> Trae evidencia</label>")+
         '<input type="text" class="busq" id="pt_o_'+e.id+'" placeholder="Observación del cambio (obligatoria)"></div><div class="acc"><button type="button" class="link" data-a="ptcquitar" data-e="'+e.id+'">Dejar como lo puso Cancún</button></div>'
-      :'<div class="acc"><button type="button" class="btn" data-a="ptcorregir" data-e="'+e.id+'">Corregir</button></div>')+"</div>"};
+      :'<div class="acc"><button type="button" class="btn" data-a="ptcorregir" data-e="'+e.id+'">Corregir</button> <button type="button" class="btn" data-a="ptcnollego" data-e="'+e.id+'">No llegó</button></div>')+"</div>"};
+  const nNl=[...ptCambio.values()].filter(c=>c.nl).length;
   return '<section class="panel"><div class="ghead"><h2>Recibir '+esc(g.folio)+" de Cancún</h2>"+'<button type="button" class="link" data-a="ptvolverreg">Volver</button></div>'+
-    '<div class="sub2">Mandó '+esc(g.creado_por||"")+" el "+fH(g.creado)+(g.comentario?' · “'+esc(g.comentario)+'”':"")+". Revisa los papeles; si algo no coincide, corrígelo con su observación.</div></section>"+
+    '<div class="sub2">Mandó '+esc(g.creado_por||"")+" el "+fH(g.creado)+(g.comentario?' · “'+esc(g.comentario)+'”':"")+". Revisa los papeles; si algo no coincide, corrígelo con su observación. Si una factura no llegó, márcala con <b>No llegó</b> y regresa a Cancún.</div></section>"+
     '<div class="rlista">'+es.map(fila).join("")+"</div>"+
-    '<section class="panel rcierre"><div class="fila"><input type="text" class="busq" id="pt_rnota" placeholder="Comentario de la recepción (opcional)"><button type="button" class="prim" data-a="ptrecreg" data-g="'+g.id+'">Recibir reporte ('+es.length+(ptCambio.size?" · "+ptCambio.size+" con cambios":"")+")</button></div></section>";
+    '<section class="panel rcierre"><div class="fila"><input type="text" class="busq" id="pt_rnota" placeholder="Comentario de la recepción (opcional)"><button type="button" class="prim" data-a="ptrecreg" data-g="'+g.id+'">Recibir reporte ('+(es.length-nNl)+(ptCambio.size-nNl?" · "+(ptCambio.size-nNl)+" con cambios":"")+(nNl?" · "+nNl+" no llegaron":"")+")</button></div></section>";
 }
 const ptTxt=id=>{const x=$(id); return x?x.value.trim():(NT[id]||"").trim()};
 async function accionPT(a,el){
@@ -2692,14 +2696,16 @@ async function accionPT(a,el){
       case"ptvolverreg": ptReg=null; ptCambio.clear(); pintar(); return;
       case"ptcorregir": {const e=ptEntDe(eid); ptCambio.set(eid,{r:e.resultado,mot:e.motivo||"",pag:e.pagada!==false,ev:e.trae_evidencia!==false}); pintar(); return}
       case"ptcquitar": ptCambio.delete(eid); pintar(); return;
+      case"ptcnollego": ptCambio.set(eid,{nl:true}); pintar(); return;
       case"ptcres": ptCambio.get(eid).r=el.dataset.r; pintar(); return;
       case"ptcmot": ptCambio.get(eid).mot=el.value; return;
       case"ptcpag": ptCambio.get(eid).pag=el.checked; return;
       case"ptcev": ptCambio.get(eid).ev=el.checked; return;
-      case"ptrecreg": {const cambios=[...ptCambio].map(([id,c])=>({ent:id,resultado:c.r,motivo:c.mot,pagada:c.pag,trae_evidencia:c.ev,obs:ptTxt("pt_o_"+id)}));
-        if(cambios.some(c=>!c.obs)){aviso("Escribe la observación de cada factura que corregiste");return}
+      case"ptrecreg": {const cambios=[...ptCambio].map(([id,c])=>c.nl?{ent:id,no_llego:true,obs:ptTxt("pt_o_"+id)}:({ent:id,resultado:c.r,motivo:c.mot,pagada:c.pag,trae_evidencia:c.ev,obs:ptTxt("pt_o_"+id)}));
+        if(cambios.some(c=>!c.obs)){aviso("Escribe la observación de cada factura que corregiste o que no llegó");return}
+        const nl=cambios.filter(c=>c.no_llego).length;
         el.disabled=true; const n=await llamar("rp_pt_regreso_recibir",{reg:gid,cambios,nota:ptTxt("pt_rnota")});
-        ptReg=null; ptCambio.clear(); return recarga("Reporte recibido: "+n+" facturas pasan a Evidencias")}
+        ptReg=null; ptCambio.clear(); return recarga("Reporte recibido: "+n+" facturas pasan a Evidencias"+(nl?" · "+nl+" regresan a Cancún":""))}
     }
   }catch(err){aviso(err.message); el.disabled=false}
 }
