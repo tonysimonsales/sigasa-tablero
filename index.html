@@ -2334,6 +2334,8 @@ async function agregarFolio(q){
     const ruta=ENT.find(e=>e.folio===folio&&!e.resultado&&salida(e.salida_id)&&salida(e.salida_id).estado==="en_ruta");
     if(ruta){const s=salida(ruta.salida_id);aviso("Ya va en "+s.vehiculo+" con "+s.chofer);return}
     if(f&&f.estatus==="C"){aviso("La factura "+f.folio+" está cancelada");return}
+    {const ue=ENT.filter(e=>e.folio===folio&&salida(e.salida_id)&&salida(e.salida_id).estado!=="cancelada").sort((x,y)=>(salida(y.salida_id).creado||"").localeCompare(salida(x.salida_id).creado||""))[0];
+     if(ue&&(ue.resultado==="entregada"||ue.resultado==="parcial")){const s=salida(ue.salida_id);aviso("La factura "+folio+" ya se entregó"+(ue.resultado==="parcial"?" (parcial)":"")+" el "+fD(s.fecha)+" en "+s.vehiculo+" con "+s.chofer);return}}
     N.items.push(f?{folio:f.folio,cliente:f.cliente,via:f.via,contado:f.contado,total:f.total}:{folio,cliente:null,total:null,contado:null});
     if(!f) aviso("El folio "+folio+" aún no está en los datos; se agrega así y se completa después");
   }catch(e){aviso(e.message)}
