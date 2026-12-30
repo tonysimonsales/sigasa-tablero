@@ -2196,7 +2196,7 @@ const fD=s=>{if(!s)return"—";const d=new Date(s.length<=10?s+"T12:00:00":s);re
 const fH=s=>{if(!s)return"";const d=new Date(s);return fD(s)+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
 const dias=s=>s?Math.max(0,Math.round((new Date(HOY()+"T12:00:00")-new Date((s.length<=10?s+"T12:00:00":s)))/864e5)):0;
 const pago=e=>e.contado===true?'<span class="rtag c">Contado</span>':e.contado===false?'<span class="rtag">Crédito</span>':"";
-let rpc=null, rol="", C=null, SAL=[], ENT=[], PR=[], REL=null, CP=null, PT=null, vista="salidas", sub="p", recib=null, prom=null;
+let rpc=null, rol="", C=null, SAL=[], ENT=[], CANC=new Set(), PR=[], REL=null, CP=null, PT=null, vista="salidas", sub="p", recib=null, prom=null;
 let ptRecibir=null, ptReg=null, ptQuitar=null; const ptSel=new Set(), ptMarca=new Map(), ptCambio=new Map(); // Porteo Cancún
 const VIAS_PT=["REPARTO CANCUN","REPARTO PLAYA DEL CARMEN","REPARTO TULUM"];
 const unchk=new Set(), NT={}; // partidas de una relación desmarcadas (no llegaron) y textos escritos
@@ -2231,6 +2231,7 @@ async function cargar(){
     llamar("rp_rel_lista",{desde:iso(new Date(Date.now()-30*864e5))}).catch(()=>null)]);
   if(REL) REL=REL.map(r=>Object.assign(r,{items:r.items||[]})).filter(r=>r.items.length);
   try{CP=await llamar("rp_carteras_pend")}catch(e){CP=null}
+  try{CANC=new Set(await llamar("rp_folios_cancelados",{desde})||[])}catch(e){CANC=new Set()}
   if(rol!=="cyc") try{PT=await llamar("rp_pt_lista")}catch(e){PT=null}
   if(c2) C=c2; window.RP_ACT=C&&C.actualizado||null; if(window.ponerCorte) window.ponerCorte();
   const pend=rol==="cyc"?relsPend("cyc").length+(CP||[]).length+relsPendCart(true).length:misCart().length?relsPendCart(true).length:enRuta().length+sinDecision().length+relsPend("archivo").length+ptRegPend().length;
@@ -2449,7 +2450,7 @@ function vPendEnviar(){
     return '<span class="rchip '+(x.st==="hecho"?"ok":x.st==="enviada"?"env":"pen")+'">'+DN[d]+": "+(x.st==="hecho"?"recibida"+(x.rel?" en "+x.rel:""):x.st==="enviada"?"enviada en "+x.rel:(d==="cyc"?docCyc(e):"copia 3"))+"</span>"};
   const fila=e=>{const nf=["cyc","archivo"].map(d=>estDest(e,d)).filter(x=>x.st==="falta"&&x.nota);
     return '<label class="rev'+(sel.has(e.id)?" on":"")+'">'+(puede?'<input type="checkbox" data-a="sel" data-e="'+e.id+'"'+(sel.has(e.id)?" checked":"")+">":"<span></span>")+
-      "<span><b>"+esc(e.folio)+"</b> · "+esc(e.cliente||"")+" "+pago(e)+(e.resultado==="parcial"?' <span class="rtag">Parcial</span>':"")+
+      "<span><b>"+esc(e.folio)+"</b> · "+esc(e.cliente||"")+" "+pago(e)+(e.resultado==="parcial"?' <span class="rtag">Parcial</span>':"")+(CANC.has(e.folio)?' <b class="rojo">Cancelada en Microsip</b>':"")+
       '<span class="sub">'+din(e.total)+(e.trae_evidencia===false?' · <b class="rojo">el chofer reportó que no trajo evidencia</b>':"")+" · entregada hace "+dias(e.registrado_fecha)+" días"+
       nf.map(x=>' · <b class="rojo">'+(x.d==="cyc"?"Crédito":"El archivo")+" no la recibió en "+esc(x.rel)+': "'+esc(x.nota)+'"</b>').join("")+"</span>"+
       '<span class="rchips">'+chip(e,"cyc")+chip(e,"archivo")+"</span></span></label>"};
